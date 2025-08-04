@@ -1,3 +1,6 @@
+> 🛠️ **Note**: This fork provides compatibility fixes for newer thermal printer.
+> Tested on **Goojprt JP-58H** thermal printer on **Arch Linux**.
+
 Zj-58, Zj-80 and other receipt printers
 =======================================
 
@@ -54,7 +57,8 @@ Also if you want to build own PPD it is highly desirable to have available `ppdc
 Build is done out-of-the source.
 
 ```
-  mkdir build && cd build && cmake /path/to/source
+  git clone https://github.com/tryprncp/zj-58
+  mkdir build && cd build && cmake ../zj-58
   cmake --build .
 ```
 
