@@ -75,21 +75,19 @@ static inline void mputchar(char c) {
 // filtes everywhere. We'll use $TMPDIR/debugraster.txt for them
 #ifdef SAFEDEBUG
 static inline void DEBUGSTARTPRINT() {
-  char * tmpfolder = getenv("TMPDIR");
+  char *tmpfolder = getenv("TMPDIR");
   const char *filename = "/debugraster.txt";
   char *dbgpath = (char *)malloc(strlen(tmpfolder) + strlen(filename) + 1);
-  strcpy(dbgpath,tmpfolder);
-  strcat(dbgpath,filename);
-  lfd = fopen(dbgpath,"w");
+  strcpy(dbgpath, tmpfolder);
+  strcat(dbgpath, filename);
+  lfd = fopen(dbgpath, "w");
   free(dbgpath);
 }
 #else
-#define DEBUGSTARTPRINT() lfd = fopen(DEBUGFILE, "w")
+#define DEBUGSTARTPRINT()	do { lfd = fopen(DEBUGFILE, "w"); } while (0)
 #endif
-#define DEBUGFINISHPRINT()                                                     \
-  if (lfd)                                                                     \
-  fclose(lfd)
-#define DEBUGPRINT(...) if (lfd) fprintf(lfd, "\n" __VA_ARGS__)
+#define DEBUGFINISHPRINT()	do { if (lfd) fclose(lfd); } while (0)
+#define DEBUGPRINT(...)		do { if (lfd) fprintf(lfd, "\n" __VA_ARGS__); fflush(lfd); } while (0)
 #endif
 
 // procedure to output an array
@@ -101,7 +99,7 @@ static inline void outputarray(const char *array, int length) {
 
 // output a command. -1 is because we determine them as string literals,
 // so \0 implicitly added at the end, but we don't need it at all
-#define SendCommand(COMMAND) outputarray((COMMAND),sizeof((COMMAND))-1)
+#define SendCommand(COMMAND) outputarray((COMMAND), sizeof((COMMAND))-1)
 
 static inline void mputnum(unsigned int val) {
   mputchar(val&0xFFU);
@@ -212,7 +210,7 @@ void finishPage() {
 }
 
 // sent on job canceling
-void cancelJob() {
+void cancelJob(int) {
   int i = 0;
   for (; i < 0x258; ++i)
     mputchar(0);
@@ -316,6 +314,9 @@ void DebugPrintHeader (cups_page_header2_t* pHeader)
 // rearrange (compress) rows in pBuf, discarding tails of them
 static inline unsigned compress_buffer(unsigned char *pBuf, unsigned iSize,
                          unsigned int iWideStride, unsigned int iStride) {
+  if (iWideStride <= iStride)
+    return iSize;
+
   const unsigned char *pEnd = pBuf + iSize;
   unsigned char *pTarget = pBuf;
   while (pBuf < pEnd) {
@@ -481,13 +482,13 @@ int main(int argc, char *argv[]) {
 
       DEBUGPRINT("--------Got %d from %d requested bytes",
                  iBytesChunk,
-                 tHeader.cupsBytesPerLine *
-                     iBlockHeight);
+                 tHeader.cupsBytesPerLine * iBlockHeight);
 
       // if original image is wider - rearrange buffer so that our calculated
       // lines come one-by-one without extra gaps
       if (width_bytes < tHeader.cupsBytesPerLine) {
-        DEBUGPRINT("--------Compress line from %d to %d bytes", tHeader.cupsBytesPerLine, width_bytes);
+        DEBUGPRINT("--------Compress line from %d to %d bytes",
+                   tHeader.cupsBytesPerLine, width_bytes);
         iBytesChunk = compress_buffer(pRasterBuf, iBytesChunk,
                                       tHeader.cupsBytesPerLine, width_bytes);
       }
